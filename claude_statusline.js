@@ -8,6 +8,7 @@ let data;
 try { data = JSON.parse(raw); } catch { process.exit(0); }
 
 function bar(pct, width = 10) {
+  if (width <= 0) return '';
   const n = pct == null ? 0 : Math.round(Math.min(100, Math.max(0, pct)) / 100 * width);
   return '█'.repeat(n) + '░'.repeat(width - n);
 }
@@ -31,7 +32,11 @@ const sd = data?.rate_limits?.seven_day;
 const fhPct = fh?.used_percentage ?? null;
 const sdPct = sd?.used_percentage ?? null;
 
-if (fhPct == null && sdPct == null) process.exit(0);
+// Input tokens of the last API response relative to the auto-compact window
+// (or the full context window when auto-compact is off). Null early in a session.
+const ctxPct = data?.context_window?.used_percentage ?? null;
+
+if (ctxPct == null && fhPct == null && sdPct == null) process.exit(0);
 
 function resetDay(ts) {
   if (!ts) return null;
@@ -44,17 +49,32 @@ function resetDay(ts) {
 const fhReset = resetIn(fh?.resets_at);
 const sdReset = resetDay(sd?.resets_at);
 
-const fhPctInt = fhPct != null ? Math.round(fhPct) : null;
-const sdPctInt = sdPct != null ? Math.round(sdPct) : null;
+function segment(label, pct, reset, barWidth) {
+  if (pct == null) return null;
+  return color(pct, [label, bar(pct, barWidth), `${Math.round(pct)}%`, reset].filter(Boolean).join(' '));
+}
 
-const fhStr = color(fhPct, `5h ${bar(fhPct)} ${fhPctInt ?? '?'}%`)
-            + (fhReset ? color(fhPct, ` ${fhReset}`) : '');
-const sdStr = color(sdPct, `7d ${bar(sdPct)} ${sdPctInt ?? '?'}%`)
-            + (sdReset ? color(sdPct, ` ${sdReset}`) : '');
+function render(barWidth) {
+  return [
+    segment('ctx', ctxPct, null, barWidth),
+    segment('5h', fhPct, fhReset, barWidth),
+    segment('7d', sdPct, sdReset, barWidth),
+  ].filter(Boolean).join('  │  ');
+}
 
-const line = `${fhStr}  │  ${sdStr}`;
+const visibleLength = text => text.replace(/\x1b\[[0-9;]*m/g, '').length;
 
-// Right-align by stripping ANSI codes to measure visible length
-const visLen = line.replace(/\x1b\[[0-9;]*m/g, '').length;
-const pad = Math.max(0, (process.stdout.columns || 80) - visLen - 1);
+// stdout is a pipe here, so Claude Code passes the terminal width via COLUMNS.
+// Keep a few columns spare for the UI's own padding.
+const columns = Number(process.env.COLUMNS) || process.stdout.columns;
+const maxWidth = columns ? columns - 4 : 79;
+
+// Shrink, then drop, the bars when the terminal is too narrow.
+let line;
+for (const barWidth of [10, 5, 0]) {
+  line = render(barWidth);
+  if (visibleLength(line) <= maxWidth) break;
+}
+
+const pad = Math.max(0, maxWidth - visibleLength(line));
 process.stdout.write(' '.repeat(pad) + line + '\n');

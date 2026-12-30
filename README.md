@@ -4,15 +4,17 @@
 [![Node.js](https://img.shields.io/badge/Node.js-v18%2B-brightgreen)](https://nodejs.org)
 [![Platform](https://img.shields.io/badge/Claude%20Code-v2.x%2B-blue)](https://claude.ai/code)
 
-A lightweight [Claude Code](https://claude.ai/code) plugin that tracks your **5-hour and weekly rate limit usage** in real time — displayed as a persistent status line at the bottom of the Claude Code interface.
+A lightweight [Claude Code](https://claude.ai/code) plugin that tracks your **context window, 5-hour and weekly rate limit usage** in real time — displayed as a persistent status line at the bottom of the Claude Code interface.
 
 ```
-5h ███░░░░░░░ 29% ready  │  7d ░░░░░░░░░░ 3% Fri 5:00 AM
+ctx ████░░░░░░ 42%  │  5h ███░░░░░░░ 29% ready  │  7d ░░░░░░░░░░ 3% Fri 5:00 AM
 ```
 
 ![實圖](screenshot.png)
 
 Color-coded by usage: **green** < 50% · **yellow** 50–80% · **red** > 80%
+
+`ctx` is the context currently in use as a percentage of your auto-compact window (or of the model's full context window when auto-compact is off, or on Claude Code before v2.1.336). Bars shrink automatically on narrow terminals.
 
 > Reads data directly from Claude Code — no extra API calls, no token consumption.
 
