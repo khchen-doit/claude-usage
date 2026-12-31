@@ -1,7 +1,7 @@
 {
   "name": "claude-usage",
   "description": "Minimal Claude Code usage monitor — shows context window, 5-hour and weekly rate limit in the statusLine",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "author": {
     "name": "khchen-doit",
     "url": "https://github.com/khchen-doit"
